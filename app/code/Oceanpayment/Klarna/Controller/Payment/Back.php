@@ -152,22 +152,44 @@ class Back extends \Magento\Framework\App\Action\Action implements CsrfAwareActi
                 $url = 'checkout/onepage/failure';
                 break;
             case -1:
-                //交易待处理
-                $order->setState($model->getConfigData('pre_auth_order_status'));
-                $order->setStatus($model->getConfigData('pre_auth_order_status'));
-                $order->addStatusToHistory($model->getConfigData('pre_auth_order_status'), __(self::BrowserReturn.'(Pre-auth)Payment Pending!'.$history));
-                $order->save();
-                
+                //预授权交易待处理
+                if($_REQUEST['payment_authType'] == 1){
+                    $order->setState($model->getConfigData('pre_auth_order_status'));
+                    $order->setStatus($model->getConfigData('pre_auth_order_status'));
+                    $order->addStatusToHistory($model->getConfigData('pre_auth_order_status'), __(self::BrowserReturn.'(Pre-auth)Payment Pending!'.$history));
+                    $order->save();
 
-                //保存sales->transactions支付记录
-                $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(true)
-                ->setShouldCloseParentTransaction(true);
-                $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_AUTH, null, true, "");
-                $transaction->setIsClosed(true);
-                $transaction->save();
 
-                $url = 'checkout/onepage/success';
-                break;
+                    //保存sales->transactions支付记录
+                    $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(true)
+                        ->setShouldCloseParentTransaction(true);
+                    $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_AUTH, null, true, "");
+                    $transaction->setIsClosed(true);
+                    $transaction->save();
+
+                    $url = 'checkout/onepage/success';
+                    break;
+                }else{
+                    $order->setState($model->getConfigData('failure_order_status'));
+                    $order->setStatus($model->getConfigData('failure_order_status'));
+                    $order->addStatusToHistory($model->getConfigData('failure_order_status'), __(self::BrowserReturn.'Payment Failed!'.$history));
+                    $order->save();
+
+                    //恢复购物车
+                    $this->recoverCart($order);
+
+                    //保存sales->transactions支付记录
+                    $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(true)
+                        ->setShouldCloseParentTransaction(true);
+                    $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_VOID, null, true, "");
+                    $transaction->setIsClosed(true);
+                    $transaction->save();
+
+                    $this->messageManager->addError(__('Payment Failed! '.$_REQUEST['payment_details']));
+                    $url = 'checkout/onepage/failure';
+                    break;
+                }
+
             case 2:
                 //在网站中已经是支付成功
                 $url = 'checkout/onepage/success';  

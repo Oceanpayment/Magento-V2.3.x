@@ -173,20 +173,34 @@ class Notice extends \Magento\Framework\App\Action\Action
 
                     break;
                 case -1:
-                    //交易待处理
-                    $order->setState($model->getConfigData('pre_auth_order_status'));
-                    $order->setStatus($model->getConfigData('pre_auth_order_status'));
-                    $order->addStatusToHistory($model->getConfigData('pre_auth_order_status'), __(self::PUSH.'(Pre-auth)Payment Pending!'.$history));
-                    $order->save();
+                    //预授权交易待处理
+                    if($_REQUEST['payment_authType'] == 1) {
+                        $order->setState($model->getConfigData('pre_auth_order_status'));
+                        $order->setStatus($model->getConfigData('pre_auth_order_status'));
+                        $order->addStatusToHistory($model->getConfigData('pre_auth_order_status'), __(self::PUSH . '(Pre-auth)Payment Pending!' . $history));
+                        $order->save();
 
-                    //保存sales->transactions支付记录
-                    $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(false)
-                    ->setShouldCloseParentTransaction(false);
-                    $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_AUTH, null, true, "");
-                    $transaction->setIsClosed(false);
-                    $transaction->save();
+                        //保存sales->transactions支付记录
+                        $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(false)
+                            ->setShouldCloseParentTransaction(false);
+                        $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_AUTH, null, true, "");
+                        $transaction->setIsClosed(false);
+                        $transaction->save();
+                        break;
+                    }else{
+                        $order->setState($model->getConfigData('failure_order_status'));
+                        $order->setStatus($model->getConfigData('failure_order_status'));
+                        $order->addStatusToHistory($model->getConfigData('failure_order_status'), __(self::PUSH.$authType.'Payment Failed!'.$history));
+                        $order->save();
 
-                    break;
+                        //保存sales->transactions支付记录
+                        $payment->setLastTransId($_REQUEST['payment_id'])->setTransactionId($_REQUEST['payment_id'])->setIsTransactionClosed(true)
+                            ->setShouldCloseParentTransaction(true);
+                        $transaction = $payment->addTransaction(\Magento\Sales\Model\Order\Payment\Transaction::TYPE_VOID, null, true, "");
+                        $transaction->setIsClosed(true);
+                        $transaction->save();
+                        break;
+                    }
                 case 2:
                     //订单状态已更改后的推送
                     break;
