@@ -246,7 +246,7 @@ class Notice extends \Magento\Framework\App\Action\Action
             //3D
             $securecode = $model->getConfigData('secure/secure_securecode');
         }else{
-            $securecode = '';
+            return 999;
         }
         
         //返回Oceanpayment的支付唯一号
