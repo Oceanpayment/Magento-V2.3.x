@@ -6,6 +6,7 @@
                 <label>Klarna</label>
                 <field id="active" translate="label" type="select" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Enabled</label>
+                    <comment><![CDATA[Klarna 订单在“预授权待处理”状态下可以发货。支付结果需同时满足：`payment_status = -1`，且返回代码为 80000。满足条件后，商户可正常发货，并根据配置进行手动授权或由系统自动授权。<br/>Klarna orders can be fulfilled when they are in the pending pre-authorization state. The payment result must meet both conditions: payment_status = -1 and response code 80000. Once these conditions are met, the merchant can fulfill the order and authorize the transaction manually or automatically, depending on the configuration.]]></comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="title" translate="label" type="text" sortOrder="3" showInDefault="1" showInWebsite="1" showInStore="0">
